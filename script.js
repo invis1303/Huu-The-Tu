@@ -396,7 +396,7 @@
   let transRaf = null;
 
   function resizeTransitionCanvas() {
-    const maxDpr = isMobileViewport() ? 1.5 : 2;
+    const maxDpr = isMobileViewport() ? 1 : 2;
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     tWidth = window.innerWidth;
     tHeight = window.innerHeight;
@@ -528,6 +528,28 @@
     }
   }
 
+  function strokeGlow(ctx, strokeColor, lineWidth, glowColor, blurPx, mobile) {
+    if (mobile) {
+      const prevAlpha = ctx.globalAlpha;
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = prevAlpha * 0.34;
+      ctx.strokeStyle = glowColor;
+      ctx.lineWidth = lineWidth * 2.5;
+      ctx.stroke();
+      ctx.globalAlpha = prevAlpha;
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = lineWidth;
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = blurPx;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+  }
+
   function runCanvasTransition(type, onSwap, onComplete) {
     resizeTransitionCanvas();
     if (transRaf) window.cancelAnimationFrame(transRaf);
@@ -536,6 +558,7 @@
     const duration = meta.duration;
     const swapAt = meta.swapAt;
     const startTime = performance.now();
+    const mobile = isMobileViewport();
     let swapped = false;
 
     const shatterData = type === "shatter" ? buildShatterGeometry(tWidth, tHeight) : null;
@@ -560,13 +583,13 @@
       }
 
       if (type === "shatter") {
-        renderShatterFrame(transCtx, tWidth, tHeight, p, swapAt, shatterData);
+        renderShatterFrame(transCtx, tWidth, tHeight, p, swapAt, shatterData, mobile);
       } else if (type === "sword") {
-        renderSwordFrame(transCtx, tWidth, tHeight, p, swapAt);
+        renderSwordFrame(transCtx, tWidth, tHeight, p, swapAt, mobile);
       } else if (type === "thunder") {
-        renderThunderFrame(transCtx, tWidth, tHeight, p, swapAt, boltsData);
+        renderThunderFrame(transCtx, tWidth, tHeight, p, swapAt, boltsData, mobile);
       } else if (type === "vortex") {
-        renderVortexFrame(transCtx, tWidth, tHeight, p, swapAt, vortexData);
+        renderVortexFrame(transCtx, tWidth, tHeight, p, swapAt, vortexData, mobile);
       }
 
       if (p < 1) {
@@ -581,7 +604,7 @@
     transRaf = window.requestAnimationFrame(frame);
   }
 
-  function renderShatterFrame(ctx, w, h, p, swapAt, data) {
+  function renderShatterFrame(ctx, w, h, p, swapAt, data, mobile) {
     if (p < swapAt) {
       const k = p / swapAt;
       // Dark void creeps in behind cracks
@@ -611,15 +634,10 @@
             );
           }
         }
-        ctx.strokeStyle = `rgba(245, 197, 66, ${(0.55 + k * 0.45).toFixed(3)})`;
-        ctx.lineWidth = 2.5 + k * 2.5;
-        ctx.shadowColor = "#ffdf73";
-        ctx.shadowBlur = 16;
-        ctx.stroke();
+        strokeGlow(ctx, `rgba(245, 197, 66, ${(0.55 + k * 0.45).toFixed(3)})`, 2.5 + k * 2.5, "#ffdf73", 16, mobile);
 
         ctx.strokeStyle = `rgba(255, 252, 232, ${(0.45 + k * 0.55).toFixed(3)})`;
         ctx.lineWidth = 1.2;
-        ctx.shadowBlur = 0;
         ctx.stroke();
       });
       ctx.restore();
@@ -650,11 +668,7 @@
 
         ctx.fillStyle = sh.tint;
         ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#ffdf73";
-        ctx.shadowColor = "#f5c542";
-        ctx.shadowBlur = 14;
-        ctx.stroke();
+        strokeGlow(ctx, "#ffdf73", 2, "#f5c542", 14, mobile);
         ctx.restore();
       });
     }
@@ -668,7 +682,7 @@
     }
   }
 
-  function renderSwordFrame(ctx, w, h, p, swapAt) {
+  function renderSwordFrame(ctx, w, h, p, swapAt, mobile) {
     if (p < swapAt) {
       const k = p / swapAt;
       ctx.fillStyle = `rgba(6, 7, 12, ${(0.92 * k).toFixed(3)})`;
@@ -689,11 +703,7 @@
         ctx.beginPath();
         ctx.moveTo(s.x1, s.y1);
         ctx.lineTo(ex, ey);
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 6 * (1 - sk * 0.3);
-        ctx.shadowColor = s.color;
-        ctx.shadowBlur = 24;
-        ctx.stroke();
+        strokeGlow(ctx, s.color, 6 * (1 - sk * 0.3), s.color, 24, mobile);
         ctx.restore();
       });
     } else {
@@ -715,11 +725,7 @@
       ctx.closePath();
       ctx.fillStyle = "#080a10";
       ctx.fill();
-      ctx.strokeStyle = "#ffdf73";
-      ctx.lineWidth = 4;
-      ctx.shadowColor = "#f5c542";
-      ctx.shadowBlur = 20;
-      ctx.stroke();
+      strokeGlow(ctx, "#ffdf73", 4, "#f5c542", 20, mobile);
       ctx.restore();
 
       // Bottom-right half slides down-right
@@ -732,11 +738,7 @@
       ctx.closePath();
       ctx.fillStyle = "#080a10";
       ctx.fill();
-      ctx.strokeStyle = "#ffdf73";
-      ctx.lineWidth = 4;
-      ctx.shadowColor = "#f5c542";
-      ctx.shadowBlur = 20;
-      ctx.stroke();
+      strokeGlow(ctx, "#ffdf73", 4, "#f5c542", 20, mobile);
       ctx.restore();
 
       ctx.restore();
@@ -750,7 +752,7 @@
     }
   }
 
-  function renderThunderFrame(ctx, w, h, p, swapAt, bolts) {
+  function renderThunderFrame(ctx, w, h, p, swapAt, bolts, mobile) {
     const skyAlpha = p < swapAt ? (p / swapAt) * 0.88 : Math.max(0, (1 - (p - swapAt) / (1 - swapAt)) * 0.75);
     ctx.fillStyle = `rgba(5, 6, 12, ${skyAlpha.toFixed(3)})`;
     ctx.fillRect(0, 0, w, h);
@@ -764,16 +766,11 @@
       ctx.save();
       ctx.globalAlpha = boltAlpha;
       drawPolyline(ctx, bolt.pts);
-      ctx.strokeStyle = "#f5c542";
-      ctx.lineWidth = bolt.width * 2.5;
-      ctx.shadowColor = "#ffdf73";
-      ctx.shadowBlur = 26;
-      ctx.stroke();
+      strokeGlow(ctx, "#f5c542", bolt.width * 2.5, "#ffdf73", 26, mobile);
 
       drawPolyline(ctx, bolt.pts);
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = bolt.width * 0.85;
-      ctx.shadowBlur = 0;
       ctx.stroke();
       ctx.restore();
     });
@@ -786,7 +783,7 @@
     }
   }
 
-  function renderVortexFrame(ctx, w, h, p, swapAt, particles) {
+  function renderVortexFrame(ctx, w, h, p, swapAt, particles, mobile) {
     const cx = w / 2;
     const cy = h / 2;
 
@@ -811,11 +808,7 @@
       // Growing portal ring
       ctx.beginPath();
       ctx.arc(cx, cy, 24 + k * 95, 0, Math.PI * 2);
-      ctx.strokeStyle = "#ffdf73";
-      ctx.lineWidth = 3;
-      ctx.shadowColor = "#f5c542";
-      ctx.shadowBlur = 24;
-      ctx.stroke();
+      strokeGlow(ctx, "#ffdf73", 3, "#f5c542", 24, mobile);
     } else {
       const k = (p - swapAt) / (1 - swapAt);
       const maxR = Math.hypot(w, h) * 0.68;
@@ -824,11 +817,7 @@
 
       ctx.beginPath();
       ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255, 223, 115, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = 6 * alpha + 1;
-      ctx.shadowColor = "#f5c542";
-      ctx.shadowBlur = 24;
-      ctx.stroke();
+      strokeGlow(ctx, `rgba(255, 223, 115, ${alpha.toFixed(3)})`, 6 * alpha + 1, "#f5c542", 24, mobile);
     }
     ctx.restore();
 
@@ -860,6 +849,9 @@
     });
     if (scenes[index]) {
       scenes[index].scrollTop = 0;
+    }
+    if (index === 0) {
+      window.requestAnimationFrame(updateAuraCache);
     }
     dockTabs.forEach((tab, idx) => {
       tab.classList.toggle("active", idx === index);
@@ -1057,10 +1049,27 @@
     }
   }
 
+  const dragonImgEl = document.getElementById("aura-dragon-img");
+  let dragonSurgeTimer = null;
+
+  function setDragonPlaybackRate(rate) {
+    if (!dragonImgEl || typeof dragonImgEl.getAnimations !== "function") return;
+    dragonImgEl.getAnimations().forEach((anim) => {
+      try {
+        anim.playbackRate = rate;
+      } catch (_) {}
+    });
+  }
+
   function triggerSupremeAura(originX, originY) {
     if (auraStage) {
       auraStage.classList.add("aura-surge");
-      window.setTimeout(() => auraStage.classList.remove("aura-surge"), 1600);
+      setDragonPlaybackRate(3.8);
+      window.clearTimeout(dragonSurgeTimer);
+      dragonSurgeTimer = window.setTimeout(() => {
+        auraStage.classList.remove("aura-surge");
+        setDragonPlaybackRate(1);
+      }, 1600);
     }
     playChime([440, 554.37, 659.25, 880, 1108.73], 1.15);
 
@@ -1068,9 +1077,9 @@
     let y = originY;
     if (x == null || y == null) {
       if (auraStage && currentScene === 0) {
-        const r = auraStage.getBoundingClientRect();
-        x = r.left + r.width / 2;
-        y = r.top + r.height / 2;
+        updateAuraCache();
+        x = auraCache.cx;
+        y = auraCache.cy;
       } else {
         x = window.innerWidth / 2;
         y = window.innerHeight / 2;
@@ -1091,18 +1100,31 @@
 
   let width = 0;
   let height = 0;
+  let qiRaf = null;
+  let auraCache = { cx: 0, cy: 0, r: 0 };
   const ambientParticles = [];
   const burstParticles = [];
   const shockwaves = [];
 
+  function updateAuraCache() {
+    if (!auraStage) return;
+    const rect = auraStage.getBoundingClientRect();
+    if (rect.width > 0) {
+      auraCache.cx = rect.left + rect.width * 0.5;
+      auraCache.cy = rect.top + rect.height * 0.5;
+      auraCache.r = rect.width * 0.52;
+    }
+  }
+
   function resizeCanvas() {
-    const maxDpr = isMobileViewport() ? 1.5 : 2;
+    const maxDpr = isMobileViewport() ? 1 : 2;
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    updateAuraCache();
   }
 
   function createAmbientParticle(randomY = false) {
@@ -1119,14 +1141,14 @@
 
   function initParticles() {
     ambientParticles.length = 0;
-    const count = isMobileViewport() ? 22 : Math.min(72, Math.max(36, Math.floor(width / 22)));
+    const count = isMobileViewport() ? 18 : Math.min(72, Math.max(36, Math.floor(width / 22)));
     for (let i = 0; i < count; i++) {
       ambientParticles.push(createAmbientParticle(true));
     }
   }
 
   function triggerAuraBurst(x, y, count = 48) {
-    const finalCount = isMobileViewport() ? Math.max(12, Math.round(count * 0.55)) : count;
+    const finalCount = isMobileViewport() ? Math.max(12, Math.round(count * 0.5)) : count;
     shockwaves.push({
       x,
       y,
@@ -1176,55 +1198,42 @@
     });
   });
 
-  /* =========================================================
-     IMPERIAL GOLDEN DRAGON ORBIT ("HOÀNG KIM THẦN LONG HỘ THỂ")
-     ========================================================= */
-  const dragonImgEl = document.getElementById("aura-dragon-img");
-  let dragonDeg = 0;
-  let dragonSpeed = 24; // degrees per second (counter-clockwise, head-first)
-  let lastDragonTime = 0;
+  if (scenes[0]) {
+    scenes[0].addEventListener("scroll", updateAuraCache, { passive: true });
+  }
 
-  function updateGoldenDragon(time) {
-    if (!dragonImgEl || currentScene !== 0) return;
-
-    const dt = lastDragonTime ? Math.min(0.05, (time - lastDragonTime) / 1000) : 0.016;
-    lastDragonTime = time;
-
+  function emitDragonSparks(time) {
+    if (currentScene !== 0 || auraCache.r <= 0) return;
     const isSurging = auraStage && auraStage.classList.contains("aura-surge");
-    const targetSpeed = isSurging ? 118 : 28;
-    dragonSpeed += (targetSpeed - dragonSpeed) * Math.min(1, dt * 4);
-    dragonDeg = (dragonDeg - dragonSpeed * dt) % 360;
+    const spawnChance = isMobileViewport() ? (isSurging ? 0.45 : 0.16) : (isSurging ? 0.8 : 0.32);
+    if (Math.random() >= spawnChance) return;
 
-    const breathe = 1 + Math.sin(time * 0.0024) * 0.024;
-    dragonImgEl.style.transform = `rotate(${dragonDeg.toFixed(2)}deg) scale(${breathe.toFixed(4)})`;
-
-    // Emit live golden flame sparks trailing off the dragon's tail & head
-    if (auraStage && Math.random() < (isSurging ? 0.85 : 0.35)) {
-      const rect = auraStage.getBoundingClientRect();
-      if (rect.width > 0) {
-        const cx = rect.left + rect.width * 0.5;
-        const cy = rect.top + rect.height * 0.5;
-        const orbitR = rect.width * 0.52;
-        const rotRad = (dragonDeg * Math.PI) / 180;
-        // Flame tail sits at ~-135deg in base artwork, head at ~-55deg
-        const baseAngle = Math.random() < 0.7 ? -2.35 : -0.95;
-        const worldAngle = baseAngle + rotRad + (Math.random() - 0.5) * 0.25;
-        const sx = cx + Math.cos(worldAngle) * orbitR;
-        const sy = cy + Math.sin(worldAngle) * orbitR;
-        burstParticles.push({
-          x: sx,
-          y: sy,
-          vx: (Math.random() - 0.5) * 0.9,
-          vy: -0.4 - Math.random() * 0.8,
-          radius: 1.1 + Math.random() * 1.8,
-          alpha: isSurging ? 0.95 : 0.72,
-          decay: 0.022 + Math.random() * 0.018
-        });
-      }
-    }
+    // Match CSS 14s counter-clockwise orbit without reading DOM layout
+    const rotRad = -((time / 14000) * Math.PI * 2);
+    const baseAngle = Math.random() < 0.7 ? -2.35 : -0.95;
+    const worldAngle = baseAngle + rotRad + (Math.random() - 0.5) * 0.25;
+    burstParticles.push({
+      x: auraCache.cx + Math.cos(worldAngle) * auraCache.r,
+      y: auraCache.cy + Math.sin(worldAngle) * auraCache.r,
+      vx: (Math.random() - 0.5) * 0.85,
+      vy: -0.4 - Math.random() * 0.75,
+      radius: 1.1 + Math.random() * 1.7,
+      alpha: isSurging ? 0.92 : 0.68,
+      decay: 0.024 + Math.random() * 0.018
+    });
   }
 
   function renderQiFrame(time) {
+    if (document.hidden) {
+      qiRaf = null;
+      return;
+    }
+
+    if (isTransitioning) {
+      qiRaf = window.requestAnimationFrame(renderQiFrame);
+      return;
+    }
+
     ctx2d.clearRect(0, 0, width, height);
 
     // Rising ambient golden灵气
@@ -1279,9 +1288,15 @@
       ctx2d.fill();
     }
 
-    updateGoldenDragon(time);
-    window.requestAnimationFrame(renderQiFrame);
+    emitDragonSparks(time);
+    qiRaf = window.requestAnimationFrame(renderQiFrame);
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !qiRaf) {
+      qiRaf = window.requestAnimationFrame(renderQiFrame);
+    }
+  });
 
   resizeCanvas();
   initParticles();
@@ -1290,5 +1305,5 @@
     initParticles();
     if (isTransitioning) resizeTransitionCanvas();
   });
-  window.requestAnimationFrame(renderQiFrame);
+  qiRaf = window.requestAnimationFrame(renderQiFrame);
 })();

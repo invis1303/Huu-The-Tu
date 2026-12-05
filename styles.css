@@ -626,7 +626,21 @@ button {
   filter: saturate(0.72) contrast(1.1) brightness(0.44);
   transform: scale(1.04);
   z-index: 0;
+}
+
+.scene.active .scene-bg {
   animation: slowParallax 28s ease-in-out infinite alternate;
+}
+
+.scene:not(.active) .aura-corona,
+.scene:not(.active) .aura-rays,
+.scene:not(.active) .aura-glow-ring,
+.scene:not(.active) .aura-seal,
+.scene:not(.active) .aura-runes,
+.scene:not(.active) .aura-orb,
+.scene:not(.active) .aura-dragon-wrap,
+.scene:not(.active) .aura-dragon-img {
+  animation-play-state: paused;
 }
 
 /* Local Landscape Backgrounds (cached from Wikimedia Commons) + Dark-Gold Fallbacks */
@@ -879,6 +893,8 @@ button {
   mix-blend-mode: screen;
   -webkit-mask-image: radial-gradient(circle closest-side, transparent 44%, #000 54%, #000 96%, transparent 100%);
   mask-image: radial-gradient(circle closest-side, transparent 44%, #000 54%, #000 96%, transparent 100%);
+  animation: dragonBreathe 4.2s ease-in-out infinite;
+  will-change: transform;
 }
 
 .aura-dragon-img {
@@ -886,6 +902,7 @@ button {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  animation: spinReverse 14s linear infinite;
   will-change: transform;
   filter: brightness(1.06) contrast(1.08) saturate(1.12);
   transition: filter 0.45s ease;
@@ -1638,6 +1655,11 @@ button {
   }
 }
 
+@keyframes dragonBreathe {
+  0%, 100% { transform: scale(0.985); }
+  50% { transform: scale(1.022); }
+}
+
 @keyframes orbFloat {
   0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.85; }
   50% { transform: translate(6px, -10px) scale(1.25); opacity: 1; }
@@ -2197,22 +2219,58 @@ button {
 
 /* Mobile GPU & Touch Performance */
 @media (hover: none), (max-width: 768px) {
-  .hud-realm-pill,
+  /* Keep frosted glass only on fixed lightweight chrome */
   .hud-btn,
   .bgm-toast,
-  .hud-dock,
+  .hud-dock {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  /* Remove expensive per-frame scroll backdrop blur on cards */
   .btn-jade-outline,
   .rpg-stats,
   .stage-node,
   .journey-detail-card,
   .rank-row,
   .legacy-card {
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgba(12, 15, 24, 0.9);
   }
 
+  /* Avoid redundant GPU blur / SVG drop-shadow repaints on iOS Safari */
+  .scene.active .scene-bg {
+    animation: none;
+    filter: brightness(0.45) contrast(1.06);
+  }
+
+  .aura-corona {
+    filter: none;
+  }
+
+  .aura-seal,
   .aura-runes {
-    filter: drop-shadow(0 0 8px rgba(245, 197, 66, 0.72));
+    filter: none;
+  }
+
+  .rune-text {
+    animation: none;
+  }
+
+  .aura-dragon-img {
+    filter: none;
+  }
+
+  .aura-stage.aura-surge .aura-dragon-img {
+    filter: brightness(1.25);
+  }
+
+  .aura-seal-outer,
+  .aura-seal-inner,
+  .aura-runes-outer,
+  .aura-runes-inner {
+    will-change: transform;
   }
 
   .btn-imperial:hover,
