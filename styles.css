@@ -31,11 +31,14 @@ html,
 body {
   width: 100%;
   height: 100%;
+  min-height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background-color: var(--bg-obsidian);
   color: var(--text-main);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
 }
 
 button {
@@ -44,6 +47,8 @@ button {
   border: none;
   background: none;
   color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Global Canvas */
@@ -184,6 +189,10 @@ button {
 
 .scene-transition.is-playing {
   visibility: visible;
+  pointer-events: none;
+}
+
+.scene-transition.is-blocking {
   pointer-events: auto;
 }
 
@@ -196,59 +205,6 @@ button {
   pointer-events: none;
 }
 
-.scene-transition.fx-canvas-mode .trans-curtain,
-.scene-transition.fx-canvas-mode .trans-sword-slash {
-  display: none;
-}
-
-.trans-curtain {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 56%;
-  background:
-    radial-gradient(circle at center, rgba(245, 197, 66, 0.14) 0%, rgba(10, 12, 18, 0.98) 68%),
-    linear-gradient(90deg, #05060a, #10131e);
-}
-
-.trans-curtain-left {
-  left: 0;
-  transform: translateX(-105%);
-  border-right: 2px solid rgba(245, 197, 66, 0.48);
-  box-shadow: 20px 0 60px rgba(0, 0, 0, 0.9);
-}
-
-.trans-curtain-right {
-  right: 0;
-  transform: translateX(105%);
-  border-left: 2px solid rgba(245, 197, 66, 0.48);
-  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.9);
-}
-
-.scene-transition.is-playing .trans-curtain-left {
-  animation: curtainLeftSweep 1.15s cubic-bezier(0.77, 0, 0.175, 1) forwards;
-}
-
-.scene-transition.is-playing .trans-curtain-right {
-  animation: curtainRightSweep 1.15s cubic-bezier(0.77, 0, 0.175, 1) forwards;
-}
-
-.trans-sword-slash {
-  position: absolute;
-  top: 50%;
-  left: -25%;
-  width: 150%;
-  height: 4px;
-  background: linear-gradient(90deg, transparent 0%, #f5c542 25%, #fffbe0 50%, #f5c542 75%, transparent 100%);
-  box-shadow: 0 0 28px 6px rgba(255, 223, 115, 0.75);
-  transform: translateY(-50%) rotate(-8deg) scaleX(0);
-  opacity: 0;
-}
-
-.scene-transition.is-playing .trans-sword-slash {
-  animation: swordSlash 1.15s ease-out forwards;
-}
-
 .trans-center {
   position: absolute;
   inset: 0;
@@ -259,11 +215,12 @@ button {
   justify-content: center;
   gap: 0.72rem;
   opacity: 0;
-  transform: scale(0.86);
+  transform: scale(0.88);
+  background: radial-gradient(circle at center, rgba(6, 7, 11, 0.72) 0%, rgba(6, 7, 11, 0.32) 48%, transparent 78%);
 }
 
 .scene-transition.is-playing .trans-center {
-  animation: transCenterPop 1.25s ease forwards;
+  animation: transCenterPop 2.45s ease forwards;
 }
 
 .trans-technique-badge {
@@ -308,8 +265,9 @@ button {
   font-family: var(--font-quote);
   font-style: italic;
   font-size: 0.98rem;
-  color: var(--text-muted);
+  color: #efe4c8;
   letter-spacing: 0.06em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
 }
 
 /* =========================================================
@@ -372,6 +330,7 @@ button {
   background: rgba(14, 17, 26, 0.82);
   border: 1px solid var(--border-gold);
   box-shadow: 0 0 20px rgba(245, 197, 66, 0.14);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -411,6 +370,7 @@ button {
   background: rgba(14, 17, 26, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--text-muted);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transition: all 0.25s ease;
 }
@@ -420,75 +380,8 @@ button {
   color: var(--gold-bright);
 }
 
-.hud-btn-gold {
-  border-color: var(--border-gold);
-  color: var(--gold-bright);
-  background: linear-gradient(135deg, rgba(245, 197, 66, 0.18), rgba(159, 109, 19, 0.25));
-}
-
-.hud-btn-gold:hover {
-  box-shadow: 0 0 18px rgba(245, 197, 66, 0.38);
-  transform: translateY(-1px);
-}
-
-/* BGM Player Group & Equalizer */
-.hud-bgm-group {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  background: rgba(14, 17, 26, 0.84);
-  border: 1px solid rgba(245, 197, 66, 0.28);
-  backdrop-filter: blur(8px);
-  overflow: hidden;
-}
-
-.hud-bgm-toggle,
-.hud-bgm-next {
-  border: none;
-  background: transparent;
-  border-radius: 0;
-  backdrop-filter: none;
-}
-
-.hud-bgm-toggle.is-playing {
-  color: var(--gold-bright);
-}
-
-.hud-bgm-next {
-  padding: 0.44rem 0.68rem;
-  border-left: 1px solid rgba(245, 197, 66, 0.2);
-  font-size: 0.85rem;
-}
-
-.eq-bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 11px;
-  width: 12px;
-}
-
-.eq-bars span {
-  display: block;
-  width: 2.5px;
-  height: 4px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.6;
-}
-
-.hud-bgm-toggle.is-playing .eq-bars span {
-  opacity: 1;
-  background: var(--gold-primary);
-  animation: eqBounce 0.75s ease-in-out infinite alternate;
-}
-
-.hud-bgm-toggle.is-playing .eq-bars span:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.hud-bgm-toggle.is-playing .eq-bars span:nth-child(3) {
-  animation-delay: 0.42s;
+.hud-mode-mobile {
+  display: none;
 }
 
 /* Floating Toast Notification */
@@ -505,6 +398,7 @@ button {
   background: rgba(12, 14, 22, 0.9);
   border: 1px solid var(--border-gold-strong);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(245, 197, 66, 0.25);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   opacity: 0;
   transform: translateY(-8px);
@@ -532,8 +426,11 @@ button {
   background: rgba(10, 12, 19, 0.86);
   border: 1px solid var(--border-gold);
   box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7), 0 0 22px rgba(245, 197, 66, 0.14);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   max-width: calc(100vw - 1.5rem);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .dock-arrow {
@@ -664,6 +561,7 @@ button {
   color: var(--gold-bright);
   background: rgba(14, 17, 26, 0.72);
   border: 1px solid var(--border-gold);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transition: all 0.25s ease;
 }
@@ -687,7 +585,9 @@ button {
   position: relative;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  touch-action: pan-y;
 }
 
 .stage.is-shaking {
@@ -701,6 +601,7 @@ button {
   align-items: center;
   justify-content: center;
   padding: 5.1rem 2rem 5.4rem;
+  touch-action: pan-y;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -799,6 +700,7 @@ button {
   justify-content: center;
   user-select: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Layer 1: Soft Golden Corona */
@@ -966,10 +868,37 @@ button {
     0 0 125px 40px rgba(245, 197, 66, 0.52);
 }
 
+/* Imperial Golden Dragon Orbit ("Hoàng Kim Thần Long Hộ Thể") */
+.aura-dragon-wrap {
+  position: absolute;
+  inset: -17%;
+  width: 134%;
+  height: 134%;
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle closest-side, transparent 44%, #000 54%, #000 96%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, transparent 44%, #000 54%, #000 96%, transparent 100%);
+}
+
+.aura-dragon-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  will-change: transform;
+  filter: brightness(1.06) contrast(1.08) saturate(1.12);
+  transition: filter 0.45s ease;
+}
+
+.aura-stage.aura-surge .aura-dragon-img {
+  filter: brightness(1.32) contrast(1.12) saturate(1.22);
+}
+
 /* Portrait Container + Cropping out top/bottom brown bars */
 .portrait-tilt-wrap {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   width: 68%;
   height: 68%;
   transition: transform 0.16s ease-out;
@@ -1129,6 +1058,7 @@ button {
   border-radius: 12px;
   background: var(--bg-panel);
   border: 1px solid rgba(245, 197, 66, 0.24);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -1235,7 +1165,10 @@ button {
   text-align: left;
   background: var(--bg-panel);
   border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+  -webkit-user-select: none;
+  user-select: none;
   transition: all 0.25s ease;
 }
 
@@ -1299,6 +1232,7 @@ button {
   background: var(--bg-panel-strong);
   border: 1px solid var(--border-gold);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), inset 0 0 40px rgba(245, 197, 66, 0.06);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   transition: opacity 0.22s ease, transform 0.22s ease;
 }
@@ -1539,6 +1473,7 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 0.86rem;
   color: var(--text-muted);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -1627,6 +1562,7 @@ button {
   border-radius: 14px;
   background: var(--bg-panel-strong);
   border: 1px solid rgba(245, 197, 66, 0.26);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
@@ -1722,34 +1658,10 @@ button {
   100% { transform: scale(1.09) translate3d(-1%, -1%, 0); }
 }
 
-@keyframes curtainLeftSweep {
-  0% { transform: translateX(-105%); }
-  38%, 62% { transform: translateX(0%); }
-  100% { transform: translateX(-105%); }
-}
-
-@keyframes curtainRightSweep {
-  0% { transform: translateX(105%); }
-  38%, 62% { transform: translateX(0%); }
-  100% { transform: translateX(105%); }
-}
-
-@keyframes swordSlash {
-  0%, 28% { transform: translateY(-50%) rotate(-8deg) scaleX(0); opacity: 0; }
-  45% { transform: translateY(-50%) rotate(-8deg) scaleX(1); opacity: 1; }
-  72% { transform: translateY(-50%) rotate(-8deg) scaleX(1.05); opacity: 0.7; }
-  100% { transform: translateY(-50%) rotate(-8deg) scaleX(1.1); opacity: 0; }
-}
-
 @keyframes transCenterPop {
-  0%, 18% { opacity: 0; transform: scale(0.84); }
-  38%, 64% { opacity: 1; transform: scale(1); }
-  92%, 100% { opacity: 0; transform: scale(1.08); }
-}
-
-@keyframes eqBounce {
-  0% { height: 3px; }
-  100% { height: 11px; }
+  0%, 10% { opacity: 0; transform: scale(0.9); }
+  22%, 78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
 }
 
 @keyframes realmShake {
@@ -1771,15 +1683,23 @@ button {
    RESPONSIVE ADJUSTMENTS
    ========================================================= */
 @media (max-width: 980px) {
-  html,
-  body {
-    overflow: hidden;
-  }
-
   .scene {
     align-items: flex-start;
     overflow-y: auto;
-    padding: 5.2rem 1.25rem 5.8rem;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+    padding: calc(4.5rem + env(safe-area-inset-top, 0px)) 1rem calc(5.9rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .scene::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scene-inner {
+    max-height: none;
+    padding-bottom: 1rem;
   }
 
   .hero-grid {
@@ -1818,7 +1738,9 @@ button {
     gap: 0.35rem 0.75rem;
   }
 
+  .rr-realm,
   .rr-gap {
+    grid-column: 1 / -1;
     text-align: left;
   }
 
@@ -1826,27 +1748,502 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .hud-realm-pill,
-  .dock-hint {
+  .hud-realm-pill {
     display: none;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+  /* Top HUD: Compact 4-icon iPhone header */
   .hud-top {
-    padding: 0.75rem 1rem;
+    padding: max(0.6rem, env(safe-area-inset-top, 0px)) 0.9rem 0.7rem;
+    gap: 0.55rem;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
-  .hud-btn span:not(.hud-btn-icon) {
-    font-size: 0.72rem;
+  .hud-brand {
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 0.5rem;
+  }
+
+  .hud-brand > div {
+    min-width: 0;
+  }
+
+  .hud-brand-name {
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-brand-sub {
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-actions {
+    gap: 0.42rem;
+    flex-shrink: 0;
+  }
+
+  .hud-mode-mobile {
+    display: inline-flex;
+  }
+
+  .hud-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    border-radius: 50%;
+  }
+
+  .bgm-toast {
+    top: calc(3.75rem + env(safe-area-inset-top, 0px));
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -8px);
+    max-width: calc(100vw - 2rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    font-size: 0.76rem;
+    padding: 0.44rem 0.95rem;
+  }
+
+  .bgm-toast.is-visible {
+    transform: translate(-50%, 0);
+  }
+
+  /* Bottom Dock: Native-style iPhone 4-tab bar */
+  .dock-arrow,
+  .dock-mode-btn {
+    display: none;
+  }
+
+  .hud-dock {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    transform: none;
+    max-width: none;
+    padding: 0.34rem;
+    border-radius: 20px;
+  }
+
+  .dock-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.25rem;
   }
 
   .dock-tab {
-    padding: 0.42rem 0.65rem;
-    font-size: 0.74rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.14rem;
+    min-height: 44px;
+    padding: 0.32rem 0.1rem;
+    border-radius: 13px;
+    text-align: center;
   }
 
   .dock-num {
-    display: none;
+    display: block;
+    font-size: 0.72rem;
+    line-height: 1;
+  }
+
+  .dock-label {
+    font-size: 0.61rem;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  /* Scene 1: Chí Tôn Điện */
+  .hero-grid {
+    gap: 1.15rem;
+  }
+
+  .aura-stage {
+    width: min(230px, 60vw);
+    height: min(230px, 60vw);
+    margin: 0.9rem auto 1.25rem;
+  }
+
+  .portrait-rank-tag {
+    bottom: -12px;
+    padding: 0.28rem 0.72rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+  }
+
+  .imperial-badge {
+    font-size: 0.72rem;
+    padding: 0.3rem 0.75rem;
+  }
+
+  .dao-prefix {
+    font-size: 0.74rem;
+    letter-spacing: 0.18em;
+  }
+
+  .hero-title {
+    font-size: clamp(1.85rem, 8vw, 2.5rem);
+  }
+
+  .realm-banner {
+    padding: 0.4rem 0.85rem;
+    gap: 0.45rem;
+  }
+
+  .realm-banner-kicker {
+    font-size: 0.75rem;
+  }
+
+  .realm-banner-name {
+    font-size: 0.98rem;
+  }
+
+  .hero-lore {
+    font-size: 0.88rem;
+    line-height: 1.58;
+  }
+
+  .rpg-stats {
+    padding: 0.75rem 0.9rem;
+    gap: 0.48rem;
+  }
+
+  .stat-head {
+    font-size: 0.74rem;
+  }
+
+  .hero-cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: 0.6rem;
+  }
+
+  .hero-cta-row .btn-imperial,
+  .hero-cta-row .btn-jade-outline {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  /* Shared Section Header */
+  .section-header {
+    margin-bottom: 1.05rem;
+  }
+
+  .section-kicker {
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+  }
+
+  .section-title {
+    font-size: clamp(1.45rem, 6.2vw, 2rem);
+  }
+
+  .section-sub {
+    font-size: 0.83rem;
+  }
+
+  /* Scene 2: Nghịch Thiên Đạo Lộ */
+  .journey-grid {
+    gap: 0.95rem;
+  }
+
+  .journey-stages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .stage-node {
+    padding: 0.65rem 0.7rem;
+    gap: 0.55rem;
+    border-radius: 10px;
+  }
+
+  .stage-num {
+    width: 28px;
+    height: 28px;
+    font-size: 0.72rem;
+  }
+
+  .stage-realm {
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+  }
+
+  .stage-title {
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+
+  .journey-detail-card {
+    padding: 1.15rem 1.05rem;
+    gap: 0.85rem;
+    border-radius: 14px;
+  }
+
+  .detail-title {
+    font-size: clamp(1.15rem, 4.8vw, 1.45rem);
+  }
+
+  .detail-body {
+    font-size: 0.88rem;
+    line-height: 1.62;
+  }
+
+  .detail-quote {
+    font-size: 0.88rem;
+    padding: 0.72rem 0.9rem;
+  }
+
+  .detail-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .detail-milestone {
+    font-size: 0.79rem;
+  }
+
+  .detail-footer .btn-sm {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* Scene 3: Thiên Địa Bảng */
+  .rank-one-card {
+    padding: 1.1rem 1rem;
+    gap: 0.95rem;
+    border-radius: 14px;
+  }
+
+  .rank-one-right {
+    min-width: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .rank-stat-box {
+    padding: 0.45rem 0.65rem;
+  }
+
+  .rs-val {
+    font-size: 0.8rem;
+  }
+
+  .rank-row {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 0.28rem 0.65rem;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.82rem;
+  }
+
+  .rr-pos {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .rr-name {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .rr-realm {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 0.78rem;
+  }
+
+  .rr-gap {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    text-align: left;
+    font-size: 0.76rem;
+  }
+
+  /* Scene 4: Chí Tôn Đạo Vận */
+  .imperial-motto {
+    padding: 0.85rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .legacy-cards {
+    gap: 0.8rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .legacy-card {
+    padding: 1.05rem 1rem;
+    gap: 0.45rem;
+  }
+
+  .legacy-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 1.05rem;
+  }
+
+  .legacy-card h3 {
+    font-size: 1.05rem;
+  }
+
+  .legacy-card p {
+    font-size: 0.83rem;
+    line-height: 1.54;
+  }
+
+  .legacy-pill {
+    font-size: 0.72rem;
+  }
+
+  .legacy-actions {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .legacy-actions .btn-imperial {
+    min-height: 44px;
+    width: 100%;
+    max-width: 320px;
+  }
+}
+
+@media (max-width: 600px) {
+  .intro-center {
+    padding: 1.25rem;
+    gap: 0.8rem;
+  }
+
+  .intro-seal-wrap {
+    width: 112px;
+    height: 112px;
+  }
+
+  .intro-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+  }
+
+  .intro-title {
+    font-size: clamp(1.75rem, 8vw, 2.3rem);
+  }
+
+  .intro-desc {
+    font-size: 0.88rem;
+    line-height: 1.58;
+  }
+
+  .trans-crest {
+    width: 96px;
+    height: 96px;
+  }
+
+  .trans-technique-badge {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    padding: 0.24rem 0.72rem;
+    max-width: calc(100vw - 2rem);
+    text-align: center;
+  }
+
+  .trans-chapter-label {
+    font-size: clamp(1.05rem, 5vw, 1.35rem);
+    letter-spacing: 0.12em;
+  }
+
+  .trans-chapter-sub {
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 0 1rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .hero-cta-row {
+    grid-template-columns: 1fr;
+  }
+
+  .rank-one-right {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile GPU & Touch Performance */
+@media (hover: none), (max-width: 768px) {
+  .hud-realm-pill,
+  .hud-btn,
+  .bgm-toast,
+  .hud-dock,
+  .btn-jade-outline,
+  .rpg-stats,
+  .stage-node,
+  .journey-detail-card,
+  .rank-row,
+  .legacy-card {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .aura-runes {
+    filter: drop-shadow(0 0 8px rgba(245, 197, 66, 0.72));
+  }
+
+  .btn-imperial:hover,
+  .btn-jade-outline:hover,
+  .stage-node:hover,
+  .legacy-card:hover {
+    transform: none;
+  }
+
+  .hud-btn:active,
+  .dock-tab:active,
+  .btn-imperial:active,
+  .btn-jade-outline:active,
+  .stage-node:active {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-seal-svg,
+  .trans-seal-svg,
+  .aura-rays,
+  .aura-seal-outer,
+  .aura-seal-inner,
+  .aura-runes-outer,
+  .aura-runes-inner,
+  .aura-corona,
+  .aura-glow-ring,
+  .aura-orb,
+  .scene-bg {
+    animation: none !important;
   }
 }

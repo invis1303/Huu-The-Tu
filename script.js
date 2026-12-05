@@ -66,21 +66,7 @@
     }
   ];
 
-  /* Local Cổ Phong BGM Tracks (cached from Wikimedia Commons) */
-  const BGM_TRACKS = [
-    {
-      name: "Cổ Tranh Thần Vận (Guzheng)",
-      url: "assets/bgm-guzheng.mp3"
-    },
-    {
-      name: "Dương Quan Cổ Cầm (Guqin)",
-      url: "assets/bgm-guqin.ogg"
-    },
-    {
-      name: "Nhị Hồ Kiếm Vũ (Erhu)",
-      url: "assets/bgm-erhu.mp3"
-    }
-  ];
+  const BGM_SRC = "assets/bgm.mp3";
 
   const TRANSITION_MODES = [
     { key: "auto", label: "✦ Luân Phiên" },
@@ -134,16 +120,10 @@
   const prevBtn = document.getElementById("prev-scene-btn");
   const nextBtn = document.getElementById("next-scene-btn");
   const transitionModeBtn = document.getElementById("transition-mode-btn");
+  const hudModeBtnMobile = document.getElementById("hud-mode-btn-mobile");
 
   const bgmAudio = document.getElementById("bgm-audio");
-  const bgmToggleBtn = document.getElementById("bgm-toggle");
-  const bgmLabelEl = document.getElementById("bgm-label");
-  const bgmNextBtn = document.getElementById("bgm-next");
   const bgmToastEl = document.getElementById("bgm-toast");
-
-  const sfxToggleBtn = document.getElementById("sfx-toggle");
-  const sfxLabelEl = document.getElementById("sfx-label");
-  const hudAuraBtn = document.getElementById("hud-aura-btn");
   const heroBurstBtn = document.getElementById("hero-burst-btn");
 
   const auraStage = document.getElementById("aura-stage");
@@ -160,17 +140,22 @@
 
   let currentScene = 0;
   let isTransitioning = false;
-  let sfxEnabled = true;
+  let titleHideTimer = null;
   let audioCtx = null;
 
   let currentModeIndex = 0; // "auto" -> starts with "shatter" (Thiên Địa Vỡ Vụn)
   let autoCycleIndex = 0;
 
-  let currentTrackIndex = 0;
-  let bgmPlaying = false;
   let bgmFadeRaf = null;
-  let bgmFailCount = 0;
   let toastTimer = null;
+
+  function isMobileViewport() {
+    return window.matchMedia("(max-width: 768px)").matches;
+  }
+
+  function isCoarsePointer() {
+    return window.matchMedia("(pointer: coarse)").matches;
+  }
 
   /* =========================================================
      TOAST NOTIFICATION
@@ -186,15 +171,8 @@
   }
 
   /* =========================================================
-     INTERNET CỔ PHONG BGM PLAYER
+     BACKGROUND MUSIC PLAYER
      ========================================================= */
-  function updateBgmUi() {
-    if (!bgmToggleBtn || !bgmLabelEl) return;
-    bgmToggleBtn.classList.toggle("is-playing", bgmPlaying);
-    bgmToggleBtn.setAttribute("aria-pressed", String(bgmPlaying));
-    bgmLabelEl.textContent = bgmPlaying ? "Tiên Nhạc: Bật" : "Tiên Nhạc: Tắt";
-  }
-
   function fadeBgmVolume(targetVol, durationMs = 900) {
     if (!bgmAudio) return;
     if (bgmFadeRaf) window.cancelAnimationFrame(bgmFadeRaf);
@@ -211,14 +189,10 @@
     bgmFadeRaf = window.requestAnimationFrame(step);
   }
 
-  function startBgm(trackIdx = currentTrackIndex, announce = true) {
-    if (!bgmAudio || !BGM_TRACKS.length) return;
-    currentTrackIndex = (trackIdx + BGM_TRACKS.length) % BGM_TRACKS.length;
-    const track = BGM_TRACKS[currentTrackIndex];
-
-    if (bgmAudio.getAttribute("data-src") !== track.url) {
-      bgmAudio.src = track.url;
-      bgmAudio.setAttribute("data-src", track.url);
+  function startBgm() {
+    if (!bgmAudio) return;
+    if (!bgmAudio.getAttribute("src")) {
+      bgmAudio.setAttribute("src", BGM_SRC);
     }
 
     bgmAudio.volume = 0.02;
@@ -226,65 +200,16 @@
     if (playPromise && typeof playPromise.then === "function") {
       playPromise
         .then(() => {
-          bgmPlaying = true;
-          bgmFailCount = 0;
-          updateBgmUi();
-          fadeBgmVolume(0.42, 1100);
-          if (announce) {
-            showToast(`♫ Đang phát: ${track.name}`);
-          }
+          fadeBgmVolume(0.45, 1000);
         })
-        .catch(() => {
-          bgmPlaying = false;
-          updateBgmUi();
-          showToast("♫ Nhấn Tiên Nhạc để bật nhạc nền cổ phong");
-        });
+        .catch(() => {});
     }
   }
-
-  function pauseBgm() {
-    if (!bgmAudio) return;
-    bgmPlaying = false;
-    updateBgmUi();
-    bgmAudio.pause();
-    showToast("♫ Đã tạm dừng Tiên Nhạc");
-  }
-
-  function toggleBgm() {
-    if (bgmPlaying) {
-      pauseBgm();
-    } else {
-      startBgm(currentTrackIndex, true);
-    }
-  }
-
-  function nextBgmTrack() {
-    const nextIdx = (currentTrackIndex + 1) % BGM_TRACKS.length;
-    bgmFailCount = 0;
-    startBgm(nextIdx, true);
-  }
-
-  if (bgmAudio) {
-    bgmAudio.addEventListener("error", () => {
-      bgmFailCount += 1;
-      if (bgmFailCount < BGM_TRACKS.length) {
-        startBgm((currentTrackIndex + 1) % BGM_TRACKS.length, true);
-      } else {
-        bgmPlaying = false;
-        updateBgmUi();
-        showToast("♫ Không tải được nhạc nền từ Internet");
-      }
-    });
-  }
-
-  if (bgmToggleBtn) bgmToggleBtn.addEventListener("click", toggleBgm);
-  if (bgmNextBtn) bgmNextBtn.addEventListener("click", nextBgmTrack);
 
   /* =========================================================
      SYNTHESIZED XIANXIA WEB AUDIO SFX
      ========================================================= */
   function ensureAudio() {
-    if (!sfxEnabled) return null;
     if (!audioCtx) {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
@@ -463,15 +388,6 @@
     window.setTimeout(() => playChime([523.25, 783.99, 1046.5, 1318.5], 0.75), 320);
   }
 
-  sfxToggleBtn.addEventListener("click", () => {
-    sfxEnabled = !sfxEnabled;
-    sfxToggleBtn.setAttribute("aria-pressed", String(sfxEnabled));
-    sfxLabelEl.textContent = sfxEnabled ? "Hiệu Ứng: Bật" : "Hiệu Ứng: Tắt";
-    if (sfxEnabled) {
-      playChime([587.33, 880], 0.45);
-    }
-  });
-
   /* =========================================================
      PROCEDURAL XIANXIA TRANSITION CANVAS ENGINE
      ========================================================= */
@@ -480,7 +396,8 @@
   let transRaf = null;
 
   function resizeTransitionCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = isMobileViewport() ? 1.5 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     tWidth = window.innerWidth;
     tHeight = window.innerHeight;
     transCanvas.width = Math.floor(tWidth * dpr);
@@ -492,8 +409,9 @@
     const cx = w * (0.48 + (Math.random() - 0.5) * 0.06);
     const cy = h * (0.48 + (Math.random() - 0.5) * 0.06);
     const maxR = Math.hypot(w, h) * 0.72;
-    const spokes = 14;
-    const rings = [0.16, 0.42, 0.72, 1.08];
+    const mobile = isMobileViewport();
+    const spokes = mobile ? 10 : 14;
+    const rings = mobile ? [0.22, 0.56, 1.08] : [0.16, 0.42, 0.72, 1.08];
 
     // Perturbed angular spokes + ring intersections
     const angles = [];
@@ -525,7 +443,7 @@
       const p2 = grid[0][nextS];
       shards.push(makeShard([p0, p1, p2], cx, cy));
 
-      cracks.push([p0, p1, grid[1][s], grid[2][s], grid[3][s]]);
+      cracks.push([p0, ...grid.map((ring) => ring[s])]);
 
       // Ring quad shards
       for (let r = 0; r < rings.length - 1; r++) {
@@ -589,7 +507,8 @@
   function buildVortexParticles(w, h) {
     const list = [];
     const maxR = Math.hypot(w, h) * 0.62;
-    for (let i = 0; i < 96; i++) {
+    const count = isMobileViewport() ? 52 : 96;
+    for (let i = 0; i < count; i++) {
       list.push({
         angle: Math.random() * Math.PI * 2,
         radius: 60 + Math.random() * maxR,
@@ -939,6 +858,9 @@
     scenes.forEach((sc, idx) => {
       sc.classList.toggle("active", idx === index);
     });
+    if (scenes[index]) {
+      scenes[index].scrollTop = 0;
+    }
     dockTabs.forEach((tab, idx) => {
       tab.classList.toggle("active", idx === index);
     });
@@ -957,10 +879,14 @@
     transLabelEl.textContent = chapter.label;
     transSubEl.textContent = chapter.sub;
 
-    transitionEl.classList.remove("is-playing");
-    transitionEl.classList.add("fx-canvas-mode");
+    if (titleHideTimer) {
+      window.clearTimeout(titleHideTimer);
+      titleHideTimer = null;
+    }
+
+    transitionEl.classList.remove("is-playing", "is-blocking");
     void transitionEl.offsetWidth;
-    transitionEl.classList.add("is-playing");
+    transitionEl.classList.add("is-playing", "is-blocking");
 
     if (fxType === "shatter") playShatterSfx();
     else if (fxType === "sword") playSwordSlashSfx();
@@ -973,21 +899,33 @@
         setActiveSceneInstant(normalized);
       },
       () => {
-        transitionEl.classList.remove("is-playing", "fx-canvas-mode");
+        transitionEl.classList.remove("is-blocking");
         isTransitioning = false;
         triggerAuraBurst(window.innerWidth / 2, window.innerHeight / 2, 28);
       }
     );
+
+    titleHideTimer = window.setTimeout(() => {
+      transitionEl.classList.remove("is-playing", "is-blocking");
+      titleHideTimer = null;
+    }, 2480);
+  }
+
+  function cycleTransitionMode() {
+    currentModeIndex = (currentModeIndex + 1) % TRANSITION_MODES.length;
+    const mode = TRANSITION_MODES[currentModeIndex];
+    if (transitionModeBtn) {
+      transitionModeBtn.textContent = mode.label;
+    }
+    playChime([659.25, 987.77], 0.35);
+    showToast(`Chế độ chuyển cảnh: ${mode.label.replace("✦ ", "")}`);
   }
 
   if (transitionModeBtn) {
-    transitionModeBtn.addEventListener("click", () => {
-      currentModeIndex = (currentModeIndex + 1) % TRANSITION_MODES.length;
-      const mode = TRANSITION_MODES[currentModeIndex];
-      transitionModeBtn.textContent = mode.label;
-      playChime([659.25, 987.77], 0.35);
-      showToast(`Chế độ chuyển cảnh: ${mode.label.replace("✦ ", "")}`);
-    });
+    transitionModeBtn.addEventListener("click", cycleTransitionMode);
+  }
+  if (hudModeBtnMobile) {
+    hudModeBtnMobile.addEventListener("click", cycleTransitionMode);
   }
 
   document.querySelectorAll("[data-goto]").forEach((btn) => {
@@ -1011,13 +949,47 @@
     }
   });
 
+  /* Horizontal touch-swipe navigation */
+  if (stageEl) {
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeStartTime = 0;
+
+    stageEl.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 1) return;
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+        swipeStartTime = performance.now();
+      },
+      { passive: true }
+    );
+
+    stageEl.addEventListener(
+      "touchend",
+      (e) => {
+        if (!introCurtain.classList.contains("is-open") || isTransitioning) return;
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        const elapsed = performance.now() - swipeStartTime;
+
+        if (elapsed < 650 && Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+          goToScene(dx < 0 ? currentScene + 1 : currentScene - 1);
+        }
+      },
+      { passive: true }
+    );
+  }
+
   /* =========================================================
      OPENING INTRO GATE
      ========================================================= */
   enterRealmBtn.addEventListener("click", () => {
     playChime([392.0, 523.25, 659.25, 783.99, 1046.5], 1.2);
     introCurtain.classList.add("is-open");
-    startBgm(0, true);
+    startBgm();
     window.setTimeout(() => {
       triggerAuraBurst(window.innerWidth * 0.35, window.innerHeight * 0.5, 48);
     }, 450);
@@ -1061,22 +1033,28 @@
      PORTRAIT 3D TILT & GOLDEN AURA SURGE
      ========================================================= */
   if (auraStage && portraitTilt) {
-    auraStage.addEventListener("mousemove", (e) => {
-      const rect = auraStage.getBoundingClientRect();
-      const nx = (e.clientX - rect.left) / rect.width - 0.5;
-      const ny = (e.clientY - rect.top) / rect.height - 0.5;
-      const rotY = nx * 14;
-      const rotX = -ny * 14;
-      portraitTilt.style.transform = `perspective(700px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.02)`;
-    });
+    if (!isCoarsePointer()) {
+      auraStage.addEventListener("mousemove", (e) => {
+        const rect = auraStage.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        const rotY = nx * 14;
+        const rotX = -ny * 14;
+        portraitTilt.style.transform = `perspective(700px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.02)`;
+      });
 
-    auraStage.addEventListener("mouseleave", () => {
-      portraitTilt.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg) scale(1)";
-    });
+      auraStage.addEventListener("mouseleave", () => {
+        portraitTilt.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg) scale(1)";
+      });
 
-    auraStage.addEventListener("dblclick", (e) => {
-      triggerSupremeAura(e.clientX, e.clientY);
-    });
+      auraStage.addEventListener("dblclick", (e) => {
+        triggerSupremeAura(e.clientX, e.clientY);
+      });
+    } else {
+      auraStage.addEventListener("click", (e) => {
+        triggerSupremeAura(e.clientX, e.clientY);
+      });
+    }
   }
 
   function triggerSupremeAura(originX, originY) {
@@ -1101,7 +1079,6 @@
     triggerAuraBurst(x, y, 60);
   }
 
-  hudAuraBtn.addEventListener("click", () => triggerSupremeAura());
   if (heroBurstBtn) {
     heroBurstBtn.addEventListener("click", () => triggerSupremeAura());
   }
@@ -1119,7 +1096,8 @@
   const shockwaves = [];
 
   function resizeCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = isMobileViewport() ? 1.5 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.floor(width * dpr);
@@ -1141,13 +1119,14 @@
 
   function initParticles() {
     ambientParticles.length = 0;
-    const count = Math.min(72, Math.max(36, Math.floor(width / 22)));
+    const count = isMobileViewport() ? 22 : Math.min(72, Math.max(36, Math.floor(width / 22)));
     for (let i = 0; i < count; i++) {
       ambientParticles.push(createAmbientParticle(true));
     }
   }
 
   function triggerAuraBurst(x, y, count = 48) {
+    const finalCount = isMobileViewport() ? Math.max(12, Math.round(count * 0.55)) : count;
     shockwaves.push({
       x,
       y,
@@ -1165,8 +1144,8 @@
       lineWidth: 2
     });
 
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+    for (let i = 0; i < finalCount; i++) {
+      const angle = (Math.PI * 2 * i) / finalCount + (Math.random() - 0.5) * 0.25;
       const speed = 1.8 + Math.random() * 5.2;
       burstParticles.push({
         x,
@@ -1182,6 +1161,7 @@
 
   let lastTrailTime = 0;
   window.addEventListener("mousemove", (e) => {
+    if (isCoarsePointer()) return;
     const now = performance.now();
     if (now - lastTrailTime < 28) return;
     lastTrailTime = now;
@@ -1195,6 +1175,54 @@
       decay: 0.028
     });
   });
+
+  /* =========================================================
+     IMPERIAL GOLDEN DRAGON ORBIT ("HOÀNG KIM THẦN LONG HỘ THỂ")
+     ========================================================= */
+  const dragonImgEl = document.getElementById("aura-dragon-img");
+  let dragonDeg = 0;
+  let dragonSpeed = 24; // degrees per second (counter-clockwise, head-first)
+  let lastDragonTime = 0;
+
+  function updateGoldenDragon(time) {
+    if (!dragonImgEl || currentScene !== 0) return;
+
+    const dt = lastDragonTime ? Math.min(0.05, (time - lastDragonTime) / 1000) : 0.016;
+    lastDragonTime = time;
+
+    const isSurging = auraStage && auraStage.classList.contains("aura-surge");
+    const targetSpeed = isSurging ? 118 : 28;
+    dragonSpeed += (targetSpeed - dragonSpeed) * Math.min(1, dt * 4);
+    dragonDeg = (dragonDeg - dragonSpeed * dt) % 360;
+
+    const breathe = 1 + Math.sin(time * 0.0024) * 0.024;
+    dragonImgEl.style.transform = `rotate(${dragonDeg.toFixed(2)}deg) scale(${breathe.toFixed(4)})`;
+
+    // Emit live golden flame sparks trailing off the dragon's tail & head
+    if (auraStage && Math.random() < (isSurging ? 0.85 : 0.35)) {
+      const rect = auraStage.getBoundingClientRect();
+      if (rect.width > 0) {
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const orbitR = rect.width * 0.52;
+        const rotRad = (dragonDeg * Math.PI) / 180;
+        // Flame tail sits at ~-135deg in base artwork, head at ~-55deg
+        const baseAngle = Math.random() < 0.7 ? -2.35 : -0.95;
+        const worldAngle = baseAngle + rotRad + (Math.random() - 0.5) * 0.25;
+        const sx = cx + Math.cos(worldAngle) * orbitR;
+        const sy = cy + Math.sin(worldAngle) * orbitR;
+        burstParticles.push({
+          x: sx,
+          y: sy,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: -0.4 - Math.random() * 0.8,
+          radius: 1.1 + Math.random() * 1.8,
+          alpha: isSurging ? 0.95 : 0.72,
+          decay: 0.022 + Math.random() * 0.018
+        });
+      }
+    }
+  }
 
   function renderQiFrame(time) {
     ctx2d.clearRect(0, 0, width, height);
@@ -1251,6 +1279,7 @@
       ctx2d.fill();
     }
 
+    updateGoldenDragon(time);
     window.requestAnimationFrame(renderQiFrame);
   }
 

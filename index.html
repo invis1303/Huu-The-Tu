@@ -2,13 +2,16 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Thiên Tử Tôn Giả — Vạn Cổ Chí Tôn | An Nam Thiên Quốc</title>
   <meta
     name="description"
     content="Thiên Tử Tôn Giả — Tu vi Vạn Cổ Chí Tôn, Đỉnh Cấp Cường Giả Top 1 Thiên Địa Bảng tại An Nam Thiên Quốc."
   />
   <meta name="theme-color" content="#06070b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 
   <!-- Open Graph / Social Share Preview -->
@@ -44,7 +47,7 @@
 <body>
   <!-- Global Ambient Spiritual Qi Canvas -->
   <canvas id="qi-canvas" aria-hidden="true"></canvas>
-  <audio id="bgm-audio" preload="none" loop></audio>
+  <audio id="bgm-audio" src="assets/bgm.mp3" preload="metadata" loop playsinline></audio>
 
   <!-- Opening Intro Gate ("Thiên Môn Khai Mở") -->
   <div id="intro-curtain" class="intro-curtain" role="dialog" aria-modal="true" aria-label="Thiên Môn Khai Mở">
@@ -84,9 +87,6 @@
   <!-- Game-Style Scene Transition Overlay -->
   <div id="scene-transition" class="scene-transition" aria-hidden="true">
     <canvas id="transition-canvas" class="trans-canvas" aria-hidden="true"></canvas>
-    <div class="trans-curtain trans-curtain-left"></div>
-    <div class="trans-curtain trans-curtain-right"></div>
-    <div class="trans-sword-slash"></div>
     <div class="trans-center">
       <div class="trans-crest">
         <svg class="trans-seal-svg" viewBox="0 0 240 240">
@@ -121,19 +121,8 @@
     </div>
 
     <div class="hud-actions">
-      <div class="hud-bgm-group">
-        <button id="bgm-toggle" class="hud-btn hud-bgm-toggle" type="button" aria-pressed="false" title="Bật/Tắt nhạc nền cổ phong tiên hiệp">
-          <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span id="bgm-label">Tiên Nhạc: Tắt</span>
-        </button>
-        <button id="bgm-next" class="hud-btn hud-bgm-next" type="button" title="Đổi khúc cổ phong">⇄</button>
-      </div>
-      <button id="sfx-toggle" class="hud-btn" type="button" aria-pressed="true" title="Bật/Tắt hiệu ứng âm thanh tiên hiệp">
-        <span class="hud-btn-icon">♪</span>
-        <span id="sfx-label">Hiệu Ứng: Bật</span>
-      </button>
-      <button id="hud-aura-btn" class="hud-btn hud-btn-gold" type="button" title="Bộc phát Hào Quang Chí Tôn">
-        <span>✦ Kim Quang</span>
+      <button id="hud-mode-btn-mobile" class="hud-btn hud-mode-mobile" type="button" aria-label="Đổi hiệu ứng chuyển cảnh" title="Đổi hiệu ứng chuyển cảnh tu tiên">
+        <span class="hud-btn-icon" aria-hidden="true">❖</span>
       </button>
     </div>
   </header>
@@ -203,6 +192,11 @@
                 </textPath>
               </text>
             </svg>
+
+            <!-- Imperial Golden Dragon Orbit ("Hoàng Kim Thần Long Hộ Thể") -->
+            <div class="aura-dragon-wrap" aria-hidden="true">
+              <img id="aura-dragon-img" class="aura-dragon-img" src="assets/golden-dragon.jpg" alt="" decoding="async" />
+            </div>
 
             <!-- Floating Golden Spiritual Orbs -->
             <span class="aura-orb orb-1" aria-hidden="true"></span>
@@ -445,7 +439,7 @@
         <div class="section-header">
           <p class="section-kicker">Chương IV · Ấn Ký Bất Diệt</p>
           <h2 class="section-title">Chí Tôn Đạo Vận</h2>
-          <p class="section-sub">Đạo tâm trường tồn cùng những mảnh ghép thực tế bạn có thể tùy biến thêm cho bản thân</p>
+          <p class="section-sub">Tam đại căn cơ bất diệt hội tụ nơi Thiên Tử Tôn Giả — huyết mạch, truyền thừa và đế kiếm độc tôn</p>
         </div>
 
         <blockquote class="imperial-motto">
@@ -454,33 +448,33 @@
 
         <div class="legacy-cards">
           <article class="legacy-card">
-            <div class="legacy-icon">⚔</div>
-            <span class="legacy-slot-tag">Khung Tùy Biến · Kỹ Năng</span>
-            <h3>Tuyệt Học / Công Pháp</h3>
+            <div class="legacy-icon">✦</div>
+            <span class="legacy-slot-tag">Huyết Mạch · Chí Tôn Thể Chất</span>
+            <h3>Hoang Cổ Thánh Thể</h3>
             <p>
-              Nơi khắc họa những kỹ năng thực tế ngoài đời của bạn (Lập trình, Thiết kế, Kinh doanh, Võ thuật...) dưới ngôn ngữ bí kíp tuyệt học.
+              Thể chất chí tôn lưu truyền từ kỷ nguyên Hoang Cổ với thánh huyết hoàng kim cuồn cuộn và nhục thân bất hủ. Khi đại thành, vạn pháp bất xâm, tay không chấn nát thiên địa, đủ sức lấy nhục thân trấn áp chư thiên.
             </p>
-            <div class="legacy-pill">VD: Cửu Dương Code Kinh · Toàn Đạo Tinh Thông</div>
+            <div class="legacy-pill">Thánh Huyết Hoàng Kim · Nhục Thân Vô Song</div>
           </article>
 
           <article class="legacy-card">
             <div class="legacy-icon">❖</div>
-            <span class="legacy-slot-tag">Khung Tùy Biến · Dự Án</span>
-            <h3>Pháp Bảo Bản Mệnh</h3>
+            <span class="legacy-slot-tag">Pháp Bảo · Truyền Thừa Viễn Cổ</span>
+            <h3>Vô Cực Chí Thạch</h3>
             <p>
-              Trưng bày những sản phẩm, dự án, thành tựu tâm đắc nhất mà bạn đã tự tay rèn đúc — minh chứng cho chiến lực Top 1 của bản thân.
+              Thần thạch vô thượng do Đấng Sáng Tạo lưu lại từ thuở Viễn Cổ, là ấn ký chí cao chứng minh chính thống truyền thừa. Ẩn chứa quyền năng viết lại thực tại tùy theo cảnh giới tu vi của chủ nhân — tu vi càng cao, thiên địa càng phải cúi đầu tuân lệnh.
             </p>
-            <div class="legacy-pill">VD: Hiên Viên Kiếm · Hệ Thống & Sản Phẩm</div>
+            <div class="legacy-pill">Ấn Ký Sáng Thế · Cải Tả Thực Tại</div>
           </article>
 
           <article class="legacy-card">
-            <div class="legacy-icon">✦</div>
-            <span class="legacy-slot-tag">Khung Tùy Biến · Liên Hệ</span>
-            <h3>Truyền Âm Ngọc Giản</h3>
+            <div class="legacy-icon">⚔</div>
+            <span class="legacy-slot-tag">Công Pháp · Vô Thượng Kiếm Đạo</span>
+            <h3>Đế Thiên Kiếm Quyết</h3>
             <p>
-              Cổng kết nối trực tiếp tới các đạo hữu và bằng hữu ngoài đời thực: Facebook, TikTok, GitHub, Email hoặc Zalo của chính bạn.
+              Tuyệt thế kiếm kinh mang đế uy bao trùm cửu thiên thập địa, lấy tâm làm kiếm, lấy đạo làm phong. Nhất kiếm xuất thế có thể trảm đoạn tinh hà, phá vỡ nhân quả luân hồi, khiến vạn kiếm trong thiên hạ đều phải quy phục.
             </p>
-            <div class="legacy-pill">VD: Kết nối Đạo Hữu · Truyền Tin Vạn Dặm</div>
+            <div class="legacy-pill">Nhất Kiếm Khai Thiên · Vạn Kiếm Quy Tông</div>
           </article>
         </div>
 
